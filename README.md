@@ -1,8 +1,11 @@
-# Erin public preview
+# Mini games public preview
 
-Latest candidate: PR #112, source `4324a6cd73a1f65ea71e230bc6f3a645d97be98f`, version `20261101i`.
+Kept candidates (latest snapshot of each open PR):
 
-Candidate URL: https://stasischen.github.io/erin-preview/pr-112/4324a6cd73a1f65ea71e230bc6f3a645d97be98f/games/survivor/
+- PR #105: https://stasischen.github.io/erin-preview/pr-105/946cb206ef6a819557e18052263927de2e0ed18a/games/survivor/
+- PR #114: https://stasischen.github.io/erin-preview/pr-114/5c62ff8e88b73e65afbc7e29b1bfbdbe5345d669/games/survivor/
+
+When a PR is merged or closed, delete its `pr-<number>/` folder. While a PR is open, keep only its latest snapshot. Git history still holds removed snapshots.
 
 This branch contains only static candidate payloads. Do not run source scripts or add CI workflows. Each candidate is immutable and isolated by PR and full source SHA. The source game repository and its main branch are unchanged by this payload.
 
