@@ -74,7 +74,7 @@ if not re.fullmatch('[A-Za-z0-9-]+', version):
 candidate = f'pr-{args.pr}/{args.sha}' + ('' if args.adapter_version == 1 else f'/adapter-{args.adapter_version}')
 if args.existing_site is not None and (site / candidate).exists():
     raise SystemExit('Candidate path already exists in the read-only site; use a new candidate identity')
-base = f'/erin-preview/{candidate}/'
+base = f'/mini-games-preview/{candidate}/'
 prefix = f'erin-preview:pr-{args.pr}:{args.sha}:' + ('' if args.adapter_version == 1 else f'adapter-{args.adapter_version}:')
 url = 'https://stasischen.github.io' + base + 'games/survivor/'
 
@@ -141,9 +141,9 @@ def landing(game_href, manifest_href):
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Erin 測試版 PR {args.pr}</title>{favicon}
 <style>body{{font:18px system-ui;max-width:56rem;margin:3rem auto;padding:0 1rem;color:#142331}}code{{overflow-wrap:anywhere}}a{{color:#075d9b}}li{{margin:.8rem 0}}.test{{padding:1rem;background:#fff0cc;border:2px solid #b67a15}}</style></head><body>
 <h1>Erin 公開測試版</h1><p class="test">未合併測試版：此快照供審查與試玩，不代表正式版本。</p>
-<ul><li>PR：<a href="https://github.com/stasischen/erin/pull/{args.pr}">#{args.pr}</a></li><li>版本：<code>{version}</code></li><li>來源 SHA：<code>{args.sha}</code></li><li><a href="{game_href}">開始試玩此候選版本</a></li><li><a href="{manifest_href}">來源與部署檔案 hash／變換清單</a></li></ul>
+<ul><li>PR：<a href="https://github.com/stasischen/mini-games/pull/{args.pr}">#{args.pr}</a></li><li>版本：<code>{version}</code></li><li>來源 SHA：<code>{args.sha}</code></li><li><a href="{game_href}">開始試玩此候選版本</a></li><li><a href="{manifest_href}">來源與部署檔案 hash／變換清單</a></li></ul>
 <p>設定、Maker 作品與紀錄依 PR／SHA 隔離；此測試版不註冊 Service Worker，不提供安裝或離線功能。</p>
-<p><a href="https://stasischen.github.io/erin/" target="_blank" rel="noopener noreferrer">正式站（外部連結，另開分頁）</a></p></body></html>\n'''.encode()
+<p><a href="https://stasischen.github.io/mini-games/" target="_blank" rel="noopener noreferrer">正式站（外部連結，另開分頁）</a></p></body></html>\n'''.encode()
 
 root_index, root_index_change = shared_file('index.html', landing('./'+candidate+'/games/survivor/', './'+candidate+'/preview-manifest.json'), 'generate public preview index')
 record('index.html', root_index, changes=[root_index_change])
@@ -156,7 +156,7 @@ This directory is a prepared static Pages payload for PR #{args.pr}, source `{ar
 
 Candidate URL: {url}
 
-Publish these prepared files as the Pages branch contents for `stasischen/erin-preview`; do not run source scripts or add CI workflows. The source game repository and its main branch are unchanged by this payload.
+Publish these prepared files as the Pages branch contents for `stasischen/mini-games-preview`; do not run source scripts or add CI workflows. The source game repository and its main branch are unchanged by this payload.
 
 The landing pages identify the candidate and link explicitly to the production site. Game viewport and HUD are unchanged. {'Five' if storage_profile == 'legacy-5' else 'Seven'} storage key literals use a PR-and-full-SHA prefix. Service worker registration and PWA installation references are disabled only in this snapshot; no production worker is unregistered and no cache is deleted. Source `sw.js` and `manifest.webmanifest` are intentionally omitted.
 
@@ -176,7 +176,7 @@ for rel, raw in payload.items():
         text = raw.decode()
         if any(marker in text for marker in private_markers):
             raise SystemExit('Private marker in publication: ' + rel)
-        if rel.startswith(candidate+'/games/survivor/') and '/erin/' in text:
+        if rel.startswith(candidate+'/games/survivor/') and ('/erin/' in text or '/mini-games/' in text):
             raise SystemExit('Unexpected production-root reference: ' + rel)
         if re.search(r'(?:Storage\.prototype|serviceWorker\.(?:register|unregister)|caches\.(?:delete|open))', text):
             raise SystemExit('Unexpected storage/worker/cache mutation: ' + rel)
@@ -187,7 +187,7 @@ diff_rel = candidate+'/adapter-diff.patch'
 payload[diff_rel] = '\n'.join(diffs).encode()
 entries.append({'path':diff_rel,'source_path':None,'original_bytes':None,'original_sha256':None,
                 'deployed_bytes':len(payload[diff_rel]),'deployed_sha256':digest(payload[diff_rel]),'transformations':['generated logical adapter diff']})
-manifest = {'schema_version':1,'adapter_version':args.adapter_version,'project_repo':'stasischen/erin','pr':args.pr,
+manifest = {'schema_version':1,'adapter_version':args.adapter_version,'project_repo':'stasischen/mini-games','pr':args.pr,
             'source_commit':args.sha,'version':version,'candidate_path':base,'game_url':url,
             'storage_prefix':prefix,'storage_keys':{old:prefix+old for values in key_files.values() for old in values},
             'storage_audit':storage_uses,'transformations':transforms,'omitted_files':omitted,

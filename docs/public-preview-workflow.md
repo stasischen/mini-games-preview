@@ -37,7 +37,7 @@ python3 tools/prepare-public-preview.py \
 
 本輪固定入口：
 
-https://stasischen.github.io/erin-preview/pr-103/206f285bf9aac1800613b88dd27daffcac2a8d6b/games/survivor/
+https://stasischen.github.io/mini-games-preview/pr-103/206f285bf9aac1800613b88dd27daffcac2a8d6b/games/survivor/
 
 版本 `20261027i`，adapter 1。首頁列 PR／版本／來源 SHA，明示未合併測試版及正式站外連；遊戲內不增加標籤，不改 viewport／HUD。
 
@@ -75,7 +75,7 @@ node tools/validate-public-preview.cjs \
 
 另一候選只供同 origin A／B 隔離測試，輸出與報告都在 repo 外，不發布第二候選測試夾或任何完整日誌。`CHROME_BIN` 可覆寫 Chrome 執行檔；工具以獨立暫存 profile、本機短暫 HTTP server 測試，結束關閉兩者，不接觸使用者日常瀏覽器資料。
 
-檢查所有檔案 HTTP200/hash、候選深路徑可開始／移動、Maker 與設定的真實保存、一般／Maker 紀錄、legacy 遷移、A／B 候選隔離、該 profile 全部正式 key sentinel 未變、既有 `/erin/` SW／cache sentinel 保留、候選無 controller、沒有正式路徑 runtime request、Maker 返回及首頁連結留在候選、沒有 404／console error／JS exception。A／B stage 必須使用同一個完整 profile。
+檢查所有檔案 HTTP200/hash、候選深路徑可開始／移動、Maker 與設定的真實保存、一般／Maker 紀錄、legacy 遷移、A／B 候選隔離、該 profile 全部正式 key sentinel 未變、既有 `/mini-games/` SW／cache sentinel 保留、候選無 controller、沒有正式路徑 runtime request、Maker 返回及首頁連結留在候選、沒有 404／console error／JS exception。A／B stage 必須使用同一個完整 profile。
 
 七 key profile 另驗每 Boss 紀錄：正常與 Maker 模式各保存不同時間，A／B 候選不互讀；多次重新載入後分別讀回各自正常／Maker 的值，避免只驗記憶體快取。兩個未加前綴的正式紀錄 key 使用不同 sentinel，結束必須保持原值。這是本機發布隔離工程驗證，可以呼叫規則接合層；不冒充以可見 UI 真正打贏 Boss 的 Dot 驗收。
 

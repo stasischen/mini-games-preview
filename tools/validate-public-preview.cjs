@@ -16,10 +16,10 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; c
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
  const reply=(status,body,type='text/plain')=>{requests.push({path:pathname,status});res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store'});res.end(body);};
- if(pathname==='/erin/sw.js')return reply(200,worker,'application/javascript'); // local test sentinel, never deployed
+ if(pathname==='/mini-games/sw.js')return reply(200,worker,'application/javascript'); // local test sentinel, never deployed
  const selected=pathname.startsWith(B.candidate_path)?other:stage;
- if(!pathname.startsWith('/erin-preview/'))return reply(404,'No test resource');
- let rel;try{rel=decodeURIComponent(pathname.slice('/erin-preview/'.length));}catch{return reply(400,'Bad path');}
+ if(!pathname.startsWith('/mini-games-preview/'))return reply(404,'No test resource');
+ let rel;try{rel=decodeURIComponent(pathname.slice('/mini-games-preview/'.length));}catch{return reply(400,'Bad path');}
  let file=path.resolve(selected,rel||'index.html');
  if(file!==selected&&!file.startsWith(selected+path.sep))return reply(403,'Outside test stage');
  if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');
@@ -40,7 +40,7 @@ const sha256=raw=>crypto.createHash('sha256').update(raw).digest('hex');
  let httpFiles=0;
  const scan=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(d=>d.isDirectory()?scan(path.join(dir,d.name)):[path.join(dir,d.name)]);
  for(const file of scan(stage)){
-  const response=await fetch(origin+'/erin-preview/'+path.relative(stage,file).split(path.sep).join('/'));assert.equal(response.status,200,file);
+  const response=await fetch(origin+'/mini-games-preview/'+path.relative(stage,file).split(path.sep).join('/'));assert.equal(response.status,200,file);
   assert.equal(sha256(Buffer.from(await response.arrayBuffer())),sha256(fs.readFileSync(file)));httpFiles++;
  }
  for(const row of A.files){assert.equal(sha256(fs.readFileSync(path.join(stage,row.path))),row.deployed_sha256,row.path);}
@@ -63,7 +63,7 @@ const sha256=raw=>crypto.createHash('sha256').update(raw).digest('hex');
  await call('Page.addScriptToEvaluateOnNewDocument',{source:'globalThis.SURVIVOR_AUDIO_MUTED=true;'});
  const aURL=origin+A.candidate_path+'games/survivor/',bURL=origin+B.candidate_path+'games/survivor/';
  await navigate(aURL);
- // A local stand-in /erin/ registration/cache proves candidate loading never unregisters/deletes it.
+ // A local stand-in /mini-games/ registration/cache proves candidate loading never unregisters/deletes it.
  const production=await evaluate(`(async()=>{
   const work=SurvivorData.defaults();work.weapons[0].name='正式站 sentinel';
   const data={${JSON.stringify(Object.keys(A.storage_keys)[0])}:JSON.stringify(work),
@@ -73,9 +73,9 @@ const sha256=raw=>crypto.createHash('sha256').update(raw).digest('hex');
    ...(${hasTrialRecords}?{'erin-survivor-trial-best-seconds-v1':JSON.stringify({gatekeeper:987656}),'erin-survivor-maker-trial-best-seconds-v1':JSON.stringify({gatekeeper:987657})}:{})};
   for(const [key,value] of Object.entries(data))localStorage.setItem(key,value);
   for(const key of Object.keys(localStorage))if(key.startsWith(${JSON.stringify(A.storage_prefix)}))localStorage.removeItem(key);
-  const reg=await navigator.serviceWorker.register('/erin/sw.js',{scope:'/erin/'});
+  const reg=await navigator.serviceWorker.register('/mini-games/sw.js',{scope:'/mini-games/'});
   for(let n=0;n<100&&!reg.active;n++)await new Promise(r=>setTimeout(r,20));if(!reg.active)throw Error('Sentinel worker did not activate');
-  const cache=await caches.open('erin-games-production-sentinel');await cache.put('/erin/cache-sentinel.txt',new Response('production-cache-sentinel'));
+  const cache=await caches.open('erin-games-production-sentinel');await cache.put('/mini-games/cache-sentinel.txt',new Response('production-cache-sentinel'));
   return {storage:data,scope:reg.scope,script:reg.active.scriptURL};
  })()`);
  const requestBoundary=requests.length;
@@ -120,19 +120,19 @@ const sha256=raw=>crypto.createHash('sha256').update(raw).digest('hex');
  await evaluate(`localStorage.removeItem(${JSON.stringify(A.storage_keys['erin-survivor-player-settings-v1'])});localStorage.setItem(${JSON.stringify(A.storage_keys['erin-survivor-settings-v3'])},JSON.stringify({attackMode:'auto',attackModeChosen:true,sound:true}));true`);
  await navigate(aURL);assert.equal(await evaluate('gameSettings.attackMode'),'auto');assert.equal(await evaluate('bestRecord'),17);
  await navigate(bURL);assert.equal(await evaluate('gameSettings.attackMode'),'manual');assert.equal(await evaluate('bestRecord'),0);
- // Return link remains inside this exact candidate, never silently navigates to /erin/.
+ // Return link remains inside this exact candidate, never silently navigates to /mini-games/.
  const backHref=await evaluate("document.querySelector('a.back').href");assert.equal(backHref,origin+B.candidate_path);await navigate(backHref,false);
  const preserved=await evaluate(`(async()=>({storage:Object.fromEntries(Object.keys(${JSON.stringify(production.storage)}).map(key=>[key,localStorage.getItem(key)])),
   registrations:(await navigator.serviceWorker.getRegistrations()).map(reg=>({scope:reg.scope,script:reg.active&&reg.active.scriptURL})),
-  cache:await(await caches.open('erin-games-production-sentinel')).match('/erin/cache-sentinel.txt').then(r=>r&&r.text()),
+  cache:await(await caches.open('erin-games-production-sentinel')).match('/mini-games/cache-sentinel.txt').then(r=>r&&r.text()),
   controller:navigator.serviceWorker.controller&&navigator.serviceWorker.controller.scriptURL,
   keys:Object.keys(localStorage).sort()}))()`);
  assert.deepEqual(preserved.storage,production.storage);assert.deepEqual(preserved.registrations,[{scope:production.scope,script:production.script}]);assert.equal(preserved.cache,'production-cache-sentinel');assert.equal(preserved.controller,null);
  const unexpected=preserved.keys.filter(key=>!Object.keys(production.storage).includes(key)&&!key.startsWith(A.storage_prefix)&&!key.startsWith(B.storage_prefix));assert.deepEqual(unexpected,[]);
- const runtimeRequests=requests.slice(requestBoundary);assert.equal(runtimeRequests.some(r=>r.path.startsWith('/erin/')),false,'preview requested production path');
+ const runtimeRequests=requests.slice(requestBoundary);assert.equal(runtimeRequests.some(r=>r.path.startsWith('/mini-games/')),false,'preview requested production path');
  assert.deepEqual(runtimeRequests.filter(r=>r.status>=400),[]);assert.deepEqual(badResponses,[]);assert.deepEqual(consoleErrors,[]);assert.deepEqual(browserErrors,[]);
  const report={status:'passed',source_commit:A.source_commit,version:A.version,local_url:aURL,http_files_verified:httpFiles,
-  checks:['all published bytes HTTP200 and SHA256 match','candidate deep path starts game and moves','Maker saves under candidate key','settings write candidate modern key','normal and Maker records write candidate keys','candidate legacy migration isolated','A/B candidate Maker/settings/records isolated',`all ${Object.keys(A.storage_keys).length} production key sentinels unchanged`,...(hasTrialRecords?['normal/Maker per-Boss best records persist across fresh navigation and remain A/B isolated']:[]),'existing /erin/ worker and cache sentinel preserved','no candidate worker/controller or production-root runtime request','Maker return and resolved home navigation stay under candidate','no HTTP404/console error/JS exception'],
+  checks:['all published bytes HTTP200 and SHA256 match','candidate deep path starts game and moves','Maker saves under candidate key','settings write candidate modern key','normal and Maker records write candidate keys','candidate legacy migration isolated','A/B candidate Maker/settings/records isolated',`all ${Object.keys(A.storage_keys).length} production key sentinels unchanged`,...(hasTrialRecords?['normal/Maker per-Boss best records persist across fresh navigation and remain A/B isolated']:[]),'existing /mini-games/ worker and cache sentinel preserved','no candidate worker/controller or production-root runtime request','Maker return and resolved home navigation stay under candidate','no HTTP404/console error/JS exception'],
   stage_files:httpFiles,production_sentinels_preserved:true,service_worker_unchanged:true,candidate_A:A.source_commit,candidate_B:B.source_commit,
   runtime_requests:runtimeRequests.length,console_errors:consoleErrors,browser_errors:browserErrors,
   scope:'local deployment smoke only; not Dot/browser gameplay acceptance'};
